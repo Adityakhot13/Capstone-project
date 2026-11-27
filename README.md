@@ -1,4 +1,4 @@
-GrapeGuard AI – Hardware-to-Cloud Grape Disease and Worm Detection
+Grape Disease Identification and Early Worm Identification – Hardware-to-Cloud Grape Disease and Worm Detection
 System workflow report: from sensor capture to Google Sheet results
 1. Project Overview
 GrapeGuard AI is an automated monitoring system for grape plants. A hardware unit captures two kinds of data for every sample: a photograph of the grape leaf and a vibration recording that can reveal worm activity. Both files are placed in a shared Google Drive folder. A Python watcher program picks up each new sample, runs it through two separate AI models, and writes the combined result into one Google Sheet row. No manual upload or button click is needed after the system is started.
