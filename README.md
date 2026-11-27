@@ -10,7 +10,7 @@ The two models answer different questions:
 Using both gives two independent pieces of evidence about worm presence, which can be compared in the sheet.
 
 
-3. End-to-End Workflow at a Glance
+2. End-to-End Workflow at a Glance
 Step	Stage	What happens	Output
 1	Hardware capture	The unit takes a leaf image and records vibration for 10 seconds	image_052.jpg and image_052_vib.csv
 2	Upload	Both files are saved to the same Google Drive folder	Files visible in the shared folder
@@ -22,7 +22,7 @@ Step	Stage	What happens	Output
 8	Bookkeeping	The file ID is saved so the sample is never processed twice	Processed list
 
 
-4. Hardware and Data Acquisition
+3. Hardware and Data Acquisition
 The hardware unit produces two files per sample, linked by a shared name:
 •	Leaf image (JPG/PNG): a photograph of the grape leaf, later resized to 224 × 224 pixels for the model.
 •	Vibration file (CSV): a 10-second recording sampled every 4 ms, giving 2,500 intensity readings. The file begins with summary lines computed by the sensor unit (peak_100ms, peak_4ms, avg_100ms, total_events, status, duration_ms, sample_ms), followed by a time_ms,intensity table.
@@ -30,13 +30,13 @@ The naming rule is the key to pairing: image image_052.jpg belongs with image_05
 Hardware details to confirm and add before submission: sensor type, camera/controller board, power supply, and how files reach Google Drive (direct upload, gateway PC, or phone).
 
 
-5. Cloud Storage and the Drive Watcher
+4. Cloud Storage and the Drive Watcher
 
 Google Drive acts as the hand-off point between hardware and software. A Python program (drive_watcher_combined.py) signs in with a Google service account that has been given access to one Drive folder and one Google Sheet. It checks the folder every 10 seconds and processes only files it has not handled before.
 To avoid repeated work, each processed image's Drive file ID is remembered in two places: the sheet itself and a local file (processed_ids.json). On restart, the watcher skips every sample already recorded.
 
 
-6. Image Model – Leaf Condition Classification
+5. Image Model – Leaf Condition Classification
    
 The image model is an EfficientNetV2-S network trained with transfer learning in two phases: first the head only (backbone frozen), then fine-tuning of the last 30 backbone layers at a very low learning rate. It was exported to ONNX format and is served by a Spring Boot application using ONNX Runtime.
 •	Endpoint: POST /api/predict accepts a JPG or PNG; GET /api/health confirms the service is running.
@@ -46,7 +46,7 @@ The 7 classes, in the order used during training, are: Powdery Mildew, Bacterial
 The watcher converts the image result into a TRUE/FALSE Worm Presence value (TRUE only when the predicted class is Worm Presence).
 
 
-7. Vibration Model – Worm Activity Detection
+6. Vibration Model – Worm Activity Detection
    
 The vibration model is a 1D Convolutional Neural Network built in PyTorch (WormCNN). It reads the raw vibration waveform and decides whether worm activity is present.
 •	Input: 2,500 intensity values (padded or cut to this length), scaled with the saved scaler (scaler.pkl) used in training.
@@ -55,7 +55,7 @@ The vibration model is a 1D Convolutional Neural Network built in PyTorch (WormC
 This model runs directly inside the watcher program, using worm_cnn_model.pth and scaler.pkl.
 
 
-8. Result Logging in Google Sheets
+7. Result Logging in Google Sheets
    
 Each processed sample becomes one row. The image result is produced first, then the vibration result is added.
 Column	Content
@@ -72,7 +72,7 @@ Vibration Confidence	Vibration model confidence (%)
 Older rows from earlier versions of the system are kept unchanged.
 
 
-9. Reliability and Error Handling
+8. Reliability and Error Handling
 
 •	Late vibration file: if the image arrives before its CSV, the watcher keeps the image result and waits up to 2 minutes. If the CSV still has not arrived, the row is written with NOT FOUND in the vibration columns.
 •	API offline: if the Spring Boot service is down, the watcher waits and retries without marking the image as failed.
@@ -81,7 +81,7 @@ Older rows from earlier versions of the system are kept unchanged.
 •	No duplicates: processed file IDs are stored in the sheet and in a local record.
 
 
-10. How to Run the System
+9. How to Run the System
 
 1.	Start the Spring Boot application (image model).
 2.	Make sure worm_cnn_model.pth, scaler.pkl and the Google key file are in the project folder.
@@ -91,7 +91,7 @@ Older rows from earlier versions of the system are kept unchanged.
 
 
 
-11. Limitations and Future Work
+10. Limitations and Future Work
 
 •	Two worm indicators: the sheet shows the image result and the vibration result side by side. A single combined "final worm status" rule (for example, TRUE if either model detects a worm) could be added.
 •	Consistency checks: the class order and the image pre-processing must match the training notebook exactly in every component, otherwise predictions will be mislabelled.
